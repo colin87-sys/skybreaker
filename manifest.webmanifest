@@ -1,0 +1,23 @@
+{
+  "name": "SKYBREAKER",
+  "short_name": "SKYBREAKER",
+  "description": "High-octane fantasy endless arcade boarding & Aether-Wing runner",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0b1320",
+  "theme_color": "#0b1320",
+  "icons": [
+    {
+      "src": "./icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

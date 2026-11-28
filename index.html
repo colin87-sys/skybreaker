@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SKYBREAKER — Endless Fantasy Arcade Boarding &amp; Sky-Glide</title>
+  <meta name="description" content="High-octane fantasy endless boarding and Aether-Wing arcade game inspired by SSX Tricky, Riders Republic, Steep, and Shredders." />
+  <meta name="theme-color" content="#0b1320" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SKYBREAKER" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icon-180.png" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 30,28 2,28' fill='%23ffb703'/%3E%3Cpolygon points='16,9 24,26 8,26' fill='%230b1320'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="SKYBREAKER 3D Mountain Viewport"></canvas>
+  <canvas id="fx-overlay" aria-hidden="true"></canvas>
+
+  <!-- In-Run Broadcast Sports HUD -->
+  <section id="hud-root" class="hidden" aria-live="polite">
+    <div class="hud-top-area">
+      <div class="hud-top-row">
+        <div class="hud-score-block">
+          <span class="hud-label">SCORE</span>
+          <div class="hud-score-line">
+            <span id="hud-score-num" class="hud-score-val">0</span>
+            <span class="hud-score-pts">PTS</span>
+          </div>
+          <div class="hud-sub-stats">
+            <span id="hud-rank-chip" class="hud-stat-chip">PACK 5th / 9</span>
+            <span id="hud-surge-chip" class="hud-stat-chip">SURGE +76m</span>
+            <span id="hud-draft-chip" class="hud-stat-chip draft hidden">SLIPSTREAM!</span>
+            <span id="hud-perf-chip" class="hud-stat-chip hidden">60 FPS</span>
+          </div>
+        </div>
+
+        <div id="hud-realm-bar" class="hud-realm-bar">SUNFORGE SUMMIT · 0 M</div>
+
+        <div class="hud-top-actions">
+          <button id="btn-perf-hud" type="button" class="icon-btn hide-mobile" title="Toggle FPS &amp; Draw Calls">FPS</button>
+          <button id="btn-mute-hud" type="button" class="icon-btn">SOUND: ON</button>
+          <button id="btn-end-run" type="button" class="icon-btn">HUB</button>
+        </div>
+      </div>
+
+      <!-- Slanted SSX Combo Box sits in its own dedicated clear band so it never collides on portrait phones! -->
+      <div id="hud-combo-box" class="hud-combo-box" style="opacity:0">
+        <div class="hud-combo-pill">
+          <span id="hud-combo-pts" class="hud-combo-pts">0</span>
+          <span id="hud-combo-mult" class="hud-combo-mult">×1</span>
+        </div>
+        <div class="hud-combo-timer-track">
+          <div id="hud-combo-timer" class="hud-combo-timer-fill"></div>
+        </div>
+        <div id="hud-live-trick" class="hud-live-trick"></div>
+      </div>
+    </div>
+
+    <div class="hud-mid-right">
+      <div id="hud-trick-feed" class="hud-trick-feed"></div>
+      <div class="hud-spine-wrap" title="12-Coil Adrenaline Spine &amp; B-R-E-A-K-E-R Frenzy">
+        <div id="breaker-letters" class="breaker-letters"></div>
+        <div id="coil-stack" class="coil-stack"></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom-row">
+      <div class="hud-touch-pads">
+        <button id="pad-boost" type="button" class="touch-pad-btn">BOOST <span class="key-hint">[SHIFT]</span></button>
+        <button id="pad-grab" type="button" class="touch-pad-btn">GRAB <span class="key-hint">[J/K]</span></button>
+        <button id="pad-wings" type="button" class="touch-pad-btn">WINGS <span class="key-hint">[E]</span></button>
+        <button id="pad-breaker" type="button" class="touch-pad-btn">BREAKER <span class="key-hint">[F]</span></button>
+      </div>
+
+      <div class="hud-speed-block">
+        <span class="hud-label">KM/H</span>
+        <span id="hud-speed-num" class="hud-speed-num">98</span>
+        <div class="hud-thruster-bar">
+          <span id="hud-thruster-label" class="hud-label" style="color:#ffffff">THRUSTER</span>
+          <div class="hud-thruster-track">
+            <div id="hud-thruster-fill" class="hud-thruster-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Title / Summit Hub Screen -->
+  <main id="title-screen" class="screen-overlay">
+    <header class="title-header">
+      <div class="brand-lockup">
+        <h1>SKYBREAKER</h1>
+        <p class="brand-tagline">
+          Outrun the Eclipse Surge across four shattered celestial peaks. Huck massive corks, tweak grabs,
+          flare Solar Aether-Wings over abyssal chasms, and spell <strong>B-R-E-A-K-E-R</strong> for unlimited Overdrive.
+        </p>
+        <p id="title-best-score" class="hud-label" style="margin-top:10px;color:#ffb703;">READY FOR FIRST DESCENT</p>
+      </div>
+
+      <div class="hud-top-actions">
+        <button id="btn-open-guide" type="button" class="icon-btn">MOVES &amp; CONTROLS</button>
+        <button id="btn-quality" type="button" class="icon-btn">GFX: HIGH</button>
+        <button id="btn-mute-title" type="button" class="icon-btn">SOUND: ON</button>
+      </div>
+    </header>
+
+    <footer class="title-bottom-deck">
+      <div class="loadout-strip">
+        <span class="hud-label">SELECT RIDER &amp; RUNE-BOARD</span>
+        <div id="loadout-cards" class="loadout-cards"></div>
+      </div>
+
+      <div class="cta-cluster">
+        <div class="mode-row">
+          <button id="mode-endless" type="button" class="mode-chip active">ENDLESS SURGE</button>
+          <button id="mode-zen" type="button" class="mode-chip">ZEN FREERIDE</button>
+        </div>
+        <button id="btn-drop-in" type="button" class="primary-drop-btn">DROP IN <span class="key-hint">[SPACE]</span></button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Run Results + Live 3D Orbit Replay Screen -->
+  <section id="results-screen" class="screen-overlay hidden">
+    <header class="title-header">
+      <div>
+        <span id="res-replay-tag" class="hud-stat-chip">LIVE 3D REPLAY</span>
+      </div>
+    </header>
+
+    <div class="results-sheet">
+      <span id="res-kicker" class="results-kicker">DESCENT COMPLETE</span>
+      <div id="res-score" class="results-score-big">0</div>
+
+      <div class="results-grid">
+        <div>
+          <span class="hud-label">BEST COMBO</span>
+          <span id="res-best-combo" class="r-val">0</span>
+        </div>
+        <div>
+          <span class="hud-label">DISTANCE</span>
+          <span id="res-dist" class="r-val">0 m</span>
+        </div>
+        <div>
+          <span class="hud-label">BEST SINGLE TRICK</span>
+          <span id="res-best-trick" class="r-val">—</span>
+        </div>
+        <div>
+          <span class="hud-label">PACK RANK</span>
+          <span id="res-rank" class="r-val">1st / 9</span>
+        </div>
+        <div style="grid-column: span 2;">
+          <span class="hud-label">OVERDRIVE HIGHLIGHTS</span>
+          <span id="res-breakers" class="r-val">0 Breakers · 0 Sky-Hoops</span>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;">
+        <button id="btn-retry" type="button" class="primary-drop-btn" style="flex:1;padding:12px 18px;font-size:22px;">
+          SHRED AGAIN <span class="key-hint">[SPACE]</span>
+        </button>
+        <button id="btn-back-hub" type="button" class="icon-btn" style="padding:12px 16px;">HUB</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Trick Book & Controls Modal -->
+  <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-heading">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 id="guide-heading" style="margin:0;font-family:var(--font-display);letter-spacing:0.05em;font-size:28px;">
+          TRICK BOOK &amp; CONTROLS
+        </h2>
+        <button id="btn-close-guide" type="button" class="icon-btn">CLOSE</button>
+      </div>
+
+      <table class="guide-table">
+        <thead>
+          <tr>
+            <th>Move</th>
+            <th>Keyboard</th>
+            <th>Phone / Touch</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Carve &amp; Bank</strong></td>
+            <td><code>A / D</code> or <code>← / →</code></td>
+            <td>Drag thumb left/right anywhere</td>
+          </tr>
+          <tr>
+            <td><strong>Charge Pop / Ollie</strong></td>
+            <td>Hold <code>Space</code>, release on glowing lip</td>
+            <td>Flick UP (or tap on lip)</td>
+          </tr>
+          <tr>
+            <td><strong>Snow Butter (Keep Combo!)</strong></td>
+            <td>Hold <code>W / ↑</code> on snow (+ spin)</td>
+            <td>Drag UP &amp; hold on snow</td>
+          </tr>
+          <tr>
+            <td><strong>Spins, Flips &amp; Corks</strong></td>
+            <td><code>←/→</code> Spin, <code>↑/↓</code> Flip, Diagonal = Cork</td>
+            <td>Drag in air; let go early to <strong>STOMP!</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Grabs &amp; Tweaks</strong></td>
+            <td><code>J</code> Method, <code>K</code> Indy, <code>L</code> Stalefish, <code>I</code> Tail (hold = Tweak!)</td>
+            <td>Hold screen quadrant or <code>GRAB</code> pad</td>
+          </tr>
+          <tr>
+            <td><strong>★ BREAKER Board-Off Stunt</strong></td>
+            <td><code>F</code> in big air (≥45% Thruster)</td>
+            <td>Tap golden <code>BREAKER</code> pad in air</td>
+          </tr>
+          <tr>
+            <td><strong>Solar Aether-Wings</strong></td>
+            <td>Hold <code>E</code> over chasms to hit Sky-Hoops</td>
+            <td>Hold <code>WINGS</code> pad in high air</td>
+          </tr>
+          <tr>
+            <td><strong>Solar Thrusters Boost</strong></td>
+            <td>Hold <code>Shift</code></td>
+            <td>2nd finger anywhere or <code>BOOST</code> pad</td>
+          </tr>
+          <tr>
+            <td><strong>Rail Grind &amp; Gap Transfer</strong></td>
+            <td><code>←/→ + Space</code> to hop rails; <code>J/K</code> switch grind</td>
+            <td>Flick sideways on rail; tap to switch</td>
+          </tr>
+          <tr>
+            <td><strong>Reshred Snap Recovery</strong></td>
+            <td>Tap <code>Space</code> right after a wipeout</td>
+            <td>Tap screen during wipeout</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
